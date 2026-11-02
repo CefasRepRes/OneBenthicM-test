@@ -1,0 +1,12 @@
+name: onebenthicm-test
+title: OneBenthicM-test
+username: keith.cooper@cefas.gov.uk
+account: keith.cooper@cefas.gov.uk
+server: rconnect.cefas.co.uk
+hostUrl: https://rconnect.cefas.co.uk/__api__
+appId: 215
+bundleId: 1047
+url: https://rconnect.cefas.co.uk/content/bdf9bf5d-b30a-424d-b2b1-151336acdd98/
+version: 1
+asMultiple: FALSE
+asStatic: FALSE

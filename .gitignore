@@ -1,0 +1,5 @@
+*.yml
+*.yaml
+.RData
+.Rhistory
+.Rproj.user/
