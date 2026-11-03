@@ -15,6 +15,7 @@ library(DT)
 library(leaflet)
 library(sf)
 
+
 # -----------------------------------------------------------------------------
 # Configuration
 # -----------------------------------------------------------------------------
@@ -636,6 +637,50 @@ build_flagged_differences <- function(results, baseline) {
   )
 
   out
+}
+
+# For the results download: add the monitoring-minus-baseline differences
+# (as on the Flagged samples tab) to the results table. The diff_* columns and
+# largest_difference are filled for flagged samples only and are blank otherwise.
+add_flagged_differences <- function(results, baseline) {
+  diff_cols <- paste0("diff_", sediment_cols)
+  
+  for (column in diff_cols) results[[column]] <- NA_real_
+  results$largest_difference <- NA_character_
+  
+  flagged_rows <- which(results$result == "Flag")
+  if (is.null(baseline) || length(flagged_rows) == 0) {
+    return(relocate(results, all_of(diff_cols), largest_difference, .before = issue))
+  }
+  
+  flagged <- results[flagged_rows, ]
+  
+  # Baseline mean (rescaled to 100%) for each flagged sample's cluster
+  means <- as.matrix(
+    baseline[match(flagged$phyfaunalcluster, baseline$phyfaunalcluster),
+             sediment_cols]
+  )
+  
+  # Monitoring values rescaled to 100%, as in the test itself
+  diffs <- renormalise_to_100(flagged[, sediment_cols]) - means
+  
+  for (k in seq_along(sediment_cols)) {
+    results[[diff_cols[k]]][flagged_rows] <- unname(diffs[, k])
+  }
+  
+  # The fraction with the biggest difference (by size, either direction)
+  biggest <- apply(abs(diffs), 1, function(row) {
+    if (all(is.na(row))) NA_integer_ else which.max(row)
+  })
+  has_biggest <- !is.na(biggest)
+  
+  results$largest_difference[flagged_rows[has_biggest]] <- paste0(
+    sediment_cols[biggest[has_biggest]], " (",
+    sprintf("%+.2f", diffs[cbind(which(has_biggest), biggest[has_biggest])]), ")"
+  )
+  
+  results %>%
+    relocate(all_of(diff_cols), largest_difference, .before = issue)
 }
 
 not_assessed <- function(issue, training_n = NA_integer_) {
@@ -1586,6 +1631,7 @@ server <- function(input, output, session) {
     content = function(file) {
       results <- results_store()
       req(results)
+      results <- add_flagged_differences(results, baseline_store())   # <- ADD THIS LINE
       readr::write_csv(results, file, na = "")
     }
   )
