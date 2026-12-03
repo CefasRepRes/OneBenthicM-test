@@ -87,6 +87,8 @@ FROM (
         ON ss.sample_samplecode = s.samplecode
     JOIN derived_data.cluster AS c
         ON c.sample_samplecode = s.samplecode
+    WHERE c.phyfaunalcluster IS NOT NULL
+      AND c.phyfaunalcluster NOT LIKE '%none%'
 ) x
 WHERE rn = 1
 ORDER BY station_stationcode;
@@ -975,6 +977,13 @@ ui <- page_sidebar(
           "it is fully determined by the other six. This may change the outcome",
           "for samples that were close to the p = 0.05 threshold in earlier",
           "versions of the tool."
+        ),
+        p(
+          tags$strong("Method update (December 2026):"),
+          "A station's baseline phyfaunalcluster is now taken from its oldest sample",
+          "that has a cluster association. Samples with none_none are skipped, so",
+          "stations previously not assessed for this reason are now tested. Stations",
+          "with no cluster on any sample are still listed as not assessed."
         ),
         h4("Reference"),
         p(
